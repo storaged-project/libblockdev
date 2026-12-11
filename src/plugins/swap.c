@@ -386,6 +386,15 @@ gboolean bd_swap_swapoff (const gchar *device, GError **error) {
     return TRUE;
 }
 
+/* Whether the first field of a line of /proc/swaps is exactly @device: the
+   field is followed by a space or a tab, so "/dev/sda1" is not found on the
+   line of "/dev/sda10". */
+static gboolean swaps_line_is_device (const gchar *line, const gchar *device) {
+    gsize len = strlen (device);
+
+    return strncmp (line, device, len) == 0 && (line[len] == ' ' || line[len] == '\t');
+}
+
 /**
  * bd_swap_swapstatus:
  * @device: swap device to get status of
@@ -420,7 +429,7 @@ gboolean bd_swap_swapstatus (const gchar *device, GError **error) {
         }
     }
 
-    if (g_str_has_prefix (file_content, real_device ? real_device : device)) {
+    if (swaps_line_is_device (file_content, real_device ? real_device : device)) {
         g_free (real_device);
         g_free (file_content);
         return TRUE;
@@ -429,7 +438,7 @@ gboolean bd_swap_swapstatus (const gchar *device, GError **error) {
     next_line = strchr (file_content, '\n');
     while (next_line && ((gsize)(next_line - file_content) < length)) {
         next_line++;
-        if (g_str_has_prefix (next_line, real_device ? real_device : device)) {
+        if (swaps_line_is_device (next_line, real_device ? real_device : device)) {
             g_free (real_device);
             g_free (file_content);
             return TRUE;
