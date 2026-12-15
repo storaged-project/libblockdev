@@ -4,6 +4,7 @@ import os
 import stat
 import re
 import glob
+import shlex
 import subprocess
 import tempfile
 import dbus
@@ -594,15 +595,47 @@ def get_version_from_pretty_name(pretty_name):
     return (distro, version)
 
 
+def get_os_release():
+    """ Read os-release(5) and return its content as a dictionary
+    """
+
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            with open(path) as f:
+                lines = f.readlines()
+        except FileNotFoundError:
+            continue
+
+        os_release = dict()
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            value = shlex.split(value)
+            os_release[key] = value[0] if value else ""
+        return os_release
+
+    raise RuntimeError("Cannot get distro version: os-release file not found")
+
+
 def get_version():
     """ Try to get distro and version
     """
 
-    bus = dbus.SystemBus()
+    try:
+        bus = dbus.SystemBus()
 
-    # get information about the distribution from systemd (hostname1)
-    sys_info = bus.get_object("org.freedesktop.hostname1", "/org/freedesktop/hostname1")
-    cpe = str(sys_info.Get("org.freedesktop.hostname1", "OperatingSystemCPEName", dbus_interface=dbus.PROPERTIES_IFACE))
+        # get information about the distribution from systemd (hostname1)
+        sys_info = bus.get_object("org.freedesktop.hostname1", "/org/freedesktop/hostname1")
+        cpe = str(sys_info.Get("org.freedesktop.hostname1", "OperatingSystemCPEName", dbus_interface=dbus.PROPERTIES_IFACE))
+        pretty_name = str(sys_info.Get("org.freedesktop.hostname1", "OperatingSystemPrettyName", dbus_interface=dbus.PROPERTIES_IFACE))
+    except dbus.exceptions.DBusException:
+        # no system bus or hostnamed (e.g. in a container), hostnamed gets
+        # these values from os-release so we can read them directly
+        os_release = get_os_release()
+        cpe = os_release.get("CPE_NAME", "")
+        pretty_name = os_release.get("PRETTY_NAME", "Linux")
 
     if cpe:
         # 2nd to 4th fields from e.g. "cpe:/o:fedoraproject:fedora:25" or "cpe:/o:redhat:enterprise_linux:7.3:GA:server"
@@ -610,7 +643,6 @@ def get_version():
         # we want just the major version, so remove all decimal places (if any)
         version = str(int(float(version)))
     else:
-        pretty_name = str(sys_info.Get("org.freedesktop.hostname1", "OperatingSystemPrettyName", dbus_interface=dbus.PROPERTIES_IFACE))
         distro, version = get_version_from_pretty_name(pretty_name)
 
     return (distro, version)

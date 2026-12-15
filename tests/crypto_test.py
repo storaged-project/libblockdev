@@ -1559,6 +1559,8 @@ class CryptoTestTrueCrypt(CryptoTestCase):
     vc_img = "vc-sha512-xts-aes"
     passphrase = "aaaaaaaaaaaa"
     tempdir = None
+    tc_dev = None
+    vc_dev = None
 
     @classmethod
     def setUpClass(cls):
@@ -1591,15 +1593,13 @@ class CryptoTestTrueCrypt(CryptoTestCase):
         except:
             pass
 
-        succ = BlockDev.loop_teardown(self.tc_dev)
-        if not succ:
-            raise RuntimeError("Failed to tear down loop device used for testing")
+        for dev in (self.tc_dev, self.vc_dev):
+            if dev is None:
+                continue
+            succ = BlockDev.loop_teardown(dev)
+            if not succ:
+                raise RuntimeError("Failed to tear down loop device used for testing")
 
-        succ = BlockDev.loop_teardown(self.vc_dev)
-        if not succ:
-            raise RuntimeError("Failed to tear down loop device used for testing")
-
-    @tag_test(TestTags.NOSTORAGE)
     def test_truecrypt_open_close(self):
         """Verify that opening/closing TrueCrypt device works"""
 
@@ -1620,7 +1620,6 @@ class CryptoTestTrueCrypt(CryptoTestCase):
         self.assertTrue(succ)
         self.assertFalse(os.path.exists("/dev/mapper/libblockdevTestTC"))
 
-    @tag_test(TestTags.NOSTORAGE)
     def test_veracrypt_open_close(self):
         """Verify that opening/closing VeraCrypt device works"""
 
@@ -1656,7 +1655,6 @@ class CryptoTestTrueCrypt(CryptoTestCase):
         succ = BlockDev.crypto_tc_close("libblockdevTestTC")
         self.assertTrue(succ)
 
-    @tag_test(TestTags.NOSTORAGE)
     def test_seems_encrypted(self):
         """Verify that BlockDev.crypto_device_seems_encrypted works"""
 
