@@ -1,6 +1,4 @@
-### CI status
-
-<img alt="CI status" src="https://fedorapeople.org/groups/storage_apis/statuses/libblockdev-master.svg" width="100%" height="350ex" />
+[![Copr build status](https://copr.fedorainfracloud.org/coprs/g/storage/udisks-daily/package/libblockdev/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/g/storage/udisks-daily/package/libblockdev/)
 
 ### Introduction
 
