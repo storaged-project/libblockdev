@@ -1,0 +1,31 @@
+name: OSS Scanner build
+
+on:
+  pull_request:
+    branches:
+     - master
+
+jobs:
+  build:
+    name: oss-scanner
+    runs-on: ubuntu-latest
+    env:
+      CI_CONTAINER: libblockdev-ci-oss-scanner
+    steps:
+      - name: Checkout libblockdev repository
+        uses: actions/checkout@v7
+
+      - name: Install podman
+        run: |
+          sudo apt -qq update
+          sudo apt -y -qq install podman
+
+      - name: Build the container
+        run: |
+          podman build --no-cache -t ${{ env.CI_CONTAINER }} -f .oss-scanner/Dockerfile .
+
+      # the test run in the Dockerfile only warns about failures, run the tests
+      # again without network access the same way the scanner can run them
+      - name: Run nostorage tests in the container
+        run: |
+          podman run --rm --network none ${{ env.CI_CONTAINER }} python3 tests/run_tests.py --include-tags nostorage
