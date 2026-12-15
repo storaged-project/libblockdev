@@ -68,6 +68,9 @@ class MpathNoDevTestCase(MpathTest):
     @tag_test(TestTags.NOSTORAGE)
     def test_get_mpath_members(self):
         """Verify that get_mpath_members works as expected"""
+        if not os.path.exists("/dev/mapper/control"):
+            self.skipTest("device-mapper not available, skipping")
+
         ret = BlockDev.mpath_get_mpath_members()
         self.assertIsNotNone(ret)
 

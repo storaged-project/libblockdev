@@ -537,18 +537,16 @@ class UtilsKernelModuleTest(UtilsTestCase):
         have = BlockDev.utils_have_kernel_module("definitely-not-existing-kernel-module")
         self.assertFalse(have)
 
-        # loop should be everywhere, right?
-        have = BlockDev.utils_have_kernel_module("loop")
-        self.assertTrue(have)
-
-        # lets check some filesystems support and compare with 'modprobe' results
-        for fs in ("ext2", "ext3", "ext4", "xfs", "btrfs"):
-            have_fs = BlockDev.utils_have_kernel_module(fs)
-            ret, _out, _err = run_command("modprobe --dry-run %s" % fs)
+        # lets check loop and some filesystems support and compare with 'modprobe'
+        # results, modules for the running kernel might not be available (e.g. in
+        # a container) so we can't expect even loop to be always present
+        for module in ("loop", "ext2", "ext3", "ext4", "xfs", "btrfs"):
+            have_module = BlockDev.utils_have_kernel_module(module)
+            ret, _out, _err = run_command("modprobe --dry-run %s" % module)
             if ret == 0:
-                self.assertTrue(have_fs)
+                self.assertTrue(have_module)
             else:
-                self.assertFalse(have_fs)
+                self.assertFalse(have_module)
 
     @tag_test(TestTags.NOSTORAGE, TestTags.CORE)
     def test_load_unload_kernel_module(self):
