@@ -45,7 +45,8 @@ jobs:
         run: |
           podman exec -it ${{ env.CI_CONTAINER }} /ci/run_csmock_tests \
             --base-url https://github.com/storaged-project/libblockdev \
-            -t ${{ env.CSMOCK_TOOLS }} -r ${{ matrix.chroot }}
+            -t ${{ env.CSMOCK_TOOLS }} -r ${{ matrix.chroot }} \
+            --copr-repo @storage/nvme-cli
 
       - name: Upload the csmock logs
         if: always()

@@ -1,12 +1,17 @@
 FROM registry.fedoraproject.org/fedora:44
 
+# libnvme3 is not in Fedora yet
+RUN dnf -y --setopt=install_weak_deps=False install dnf5-plugins \
+    && dnf -y copr enable @storage/nvme-cli \
+    && dnf clean all
+
 # Build dependencies for the default plugins, tools, and Python bindings.
 RUN dnf -y --setopt=install_weak_deps=False install \
         autoconf autoconf-archive automake gcc git glibc-devel libtool make pkgconf-pkg-config \
         cryptsetup-devel device-mapper-devel e2fsprogs-devel glib2-devel \
         gobject-introspection-devel json-glib-devel keyutils-libs-devel kmod-devel \
         libatasmart-devel libblkid-devel libbytesize-devel libfdisk-devel libmount-devel \
-        libnvme-devel libuuid-devel libyaml-devel ndctl-devel nss-devel parted-devel \
+        libnvme3-devel libuuid-devel libyaml-devel ndctl-devel nss-devel parted-devel \
         python3-devel systemd-devel volume_key-devel \
     && dnf clean all
 
